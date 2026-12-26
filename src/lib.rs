@@ -3,6 +3,10 @@
 //! A comprehensive network science library implementing models, centrality measures,
 //! community detection, epidemic spreading, and social network analysis.
 
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeExamples;
+
 pub mod agent_network;
 pub mod assortativity;
 pub mod centrality;

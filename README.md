@@ -8,7 +8,7 @@ Network science in Rust. Who's the most important node? What communities exist? 
 - **Centrality** — degree, betweenness (Brandes 2001), closeness, eigenvector, PageRank
 - **Community detection** — Louvain (Blondel et al. 2008), label propagation
 - **Epidemic models** — SIR, SIS, epidemic thresholds
-- **Degree distributions** — power-law MLE (Clauset–Shalizi–Newman), scale-free detection
+- **Degree distributions** — power-law MLE (Clauset–Shalizi–Newman), a heavy-tail screen (not a statistical test)
 - **Network models** — Erdős–Rényi, Barabási–Albert preferential attachment, Watts–Strogatz small world
 - **Small-world analysis** — clustering coefficient, average path length, small-world coefficient
 - **Resilience** — node/edge percolation, targeted attacks
@@ -19,7 +19,7 @@ Network science in Rust. Who's the most important node? What communities exist? 
 
 ```toml
 [dependencies]
-network-science = "0.1"
+network-science = "0.2"
 ```
 
 ```rust
@@ -34,6 +34,16 @@ let dc = degree_centrality(&g);
 let cc = clustering_coefficient(&g);
 ```
 
+## Install
+
+```sh
+cargo add network-science
+```
+
+## Version history
+
+See crates.io. Changes are in `CHANGELOG.md`.
+
 ## License
 
-MIT OR Apache-2.0
+MIT

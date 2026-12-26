@@ -17,7 +17,7 @@ pub fn degree_centrality(graph: &Graph) -> HashMap<usize, f64> {
         .collect()
 }
 
-/// Betweenness centrality using Brandes' algorithm.
+/// Betweenness centrality using Brandes' algorithm, normalised to 0..=1.
 pub fn betweenness_centrality(graph: &Graph) -> HashMap<usize, f64> {
     let nodes = graph.nodes();
     let n = nodes.len();
@@ -61,7 +61,8 @@ pub fn betweenness_centrality(graph: &Graph) -> HashMap<usize, f64> {
 
     // Normalize for undirected graph
     if n > 2 {
-        let norm = ((n - 1) * (n - 2)) as f64 / 2.0;
+        // The accumulation above visits each unordered pair from both ends.
+        let norm = (n - 1) as f64 * (n - 2) as f64;
         if norm > 0.0 {
             for v in bc.values_mut() {
                 *v /= norm;
@@ -98,7 +99,10 @@ pub fn closeness_centrality(graph: &Graph) -> HashMap<usize, f64> {
     result
 }
 
-/// Eigenvector centrality using power iteration.
+/// Eigenvector centrality using power iteration on `A + I`, which has the same
+/// leading eigenvector as `A` and does not oscillate on bipartite graphs.
+/// Stops after `max_iter` steps (at most 100 000) even if `tolerance` was not
+/// reached.
 pub fn eigenvector_centrality(
     graph: &Graph,
     max_iter: usize,
@@ -112,8 +116,8 @@ pub fn eigenvector_centrality(
 
     let mut x: HashMap<usize, f64> = nodes.iter().map(|&v| (v, 1.0)).collect();
 
-    for _ in 0..max_iter {
-        let mut x_new: HashMap<usize, f64> = nodes.iter().map(|&v| (v, 0.0)).collect();
+    for _ in 0..max_iter.min(100_000) {
+        let mut x_new = x.clone();
         for &v in &nodes {
             for &w in graph.adjacency().get(&v).unwrap_or(&HashSet::new()) {
                 *x_new.get_mut(&w).unwrap() += x[&v];
@@ -144,7 +148,9 @@ pub fn eigenvector_centrality(
     x
 }
 
-/// PageRank for an undirected graph (treats as directed with bidirectional edges).
+/// PageRank for an undirected graph (treats as directed with bidirectional
+/// edges). Isolated nodes share their rank with everyone. `damping` outside
+/// 0..=1 gives NaN.
 pub fn pagerank(
     graph: &Graph,
     damping: f64,
@@ -157,10 +163,14 @@ pub fn pagerank(
         return HashMap::new();
     }
 
+    if !(0.0..=1.0).contains(&damping) {
+        return nodes.iter().map(|&v| (v, f64::NAN)).collect();
+    }
+
     let uniform = 1.0 / n as f64;
     let mut pr: HashMap<usize, f64> = nodes.iter().map(|&v| (v, uniform)).collect();
 
-    for _ in 0..max_iter {
+    for _ in 0..max_iter.min(100_000) {
         let mut new_pr: HashMap<usize, f64> = nodes
             .iter()
             .map(|&v| (v, (1.0 - damping) / n as f64))
@@ -169,6 +179,10 @@ pub fn pagerank(
         for &v in &nodes {
             let degree = graph.degree(v);
             if degree == 0 {
+                let share = damping * pr[&v] / n as f64;
+                for rank in new_pr.values_mut() {
+                    *rank += share;
+                }
                 continue;
             }
             let share = damping * pr[&v] / degree as f64;
@@ -203,10 +217,14 @@ pub fn pagerank_directed(
         return HashMap::new();
     }
 
+    if !(0.0..=1.0).contains(&damping) {
+        return nodes.iter().map(|&v| (v, f64::NAN)).collect();
+    }
+
     let uniform = 1.0 / n as f64;
     let mut pr: HashMap<usize, f64> = nodes.iter().map(|&v| (v, uniform)).collect();
 
-    for _ in 0..max_iter {
+    for _ in 0..max_iter.min(100_000) {
         let mut new_pr: HashMap<usize, f64> = nodes
             .iter()
             .map(|&v| (v, (1.0 - damping) / n as f64))

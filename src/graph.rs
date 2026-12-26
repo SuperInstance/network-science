@@ -3,12 +3,19 @@ use std::collections::{HashMap, HashSet};
 
 /// An undirected graph using adjacency list representation.
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(try_from = "RawGraph")]
 pub struct Graph {
     /// Adjacency list: node -> set of neighbors
     adj: HashMap<usize, HashSet<usize>>,
     n: usize,
     m: usize,
     directed: bool,
+}
+
+impl Default for Graph {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl Graph {
@@ -37,9 +44,9 @@ impl Graph {
 
     /// Ensure node exists in the graph.
     pub fn add_node(&mut self, node: usize) {
-        if !self.adj.contains_key(&node) {
-            self.adj.insert(node, HashSet::new());
-            self.n = self.n.max(node + 1);
+        if let std::collections::hash_map::Entry::Vacant(e) = self.adj.entry(node) {
+            e.insert(HashSet::new());
+            self.n = self.n.max(node.saturating_add(1));
         }
     }
 
@@ -98,7 +105,7 @@ impl Graph {
     }
 
     pub fn has_edge(&self, u: usize, v: usize) -> bool {
-        self.adj.get(&u).map_or(false, |s| s.contains(&v))
+        self.adj.get(&u).is_some_and(|s| s.contains(&v))
     }
 
     pub fn neighbors(&self, node: usize) -> Vec<usize> {
@@ -134,13 +141,16 @@ impl Graph {
     pub fn bfs_distances(&self, source: usize) -> HashMap<usize, usize> {
         let mut dist = HashMap::new();
         let mut queue = std::collections::VecDeque::new();
+        if !self.adj.contains_key(&source) {
+            return dist;
+        }
         dist.insert(source, 0);
         queue.push_back(source);
         while let Some(u) = queue.pop_front() {
             let d = dist[&u];
             for &v in &self.adj[&u] {
-                if !dist.contains_key(&v) {
-                    dist.insert(v, d + 1);
+                if let std::collections::hash_map::Entry::Vacant(e) = dist.entry(v) {
+                    e.insert(d + 1);
                     queue.push_back(v);
                 }
             }
@@ -189,6 +199,7 @@ impl Graph {
         let node_set: HashSet<usize> = largest.into_iter().collect();
         let mut g = Graph::new();
         for &u in &node_set {
+            g.add_node(u);
             for &v in &self.adj[&u] {
                 if node_set.contains(&v) && u < v {
                     g.add_edge(u, v);
@@ -201,6 +212,7 @@ impl Graph {
 
 /// A directed graph.
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(try_from = "RawDirectedGraph")]
 pub struct DirectedGraph {
     /// out_edges[i] = set of nodes i points to
     out_edges: HashMap<usize, HashSet<usize>>,
@@ -208,6 +220,12 @@ pub struct DirectedGraph {
     in_edges: HashMap<usize, HashSet<usize>>,
     n: usize,
     m: usize,
+}
+
+impl Default for DirectedGraph {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl DirectedGraph {
@@ -236,10 +254,10 @@ impl DirectedGraph {
     }
 
     pub fn add_node(&mut self, node: usize) {
-        if !self.out_edges.contains_key(&node) {
-            self.out_edges.insert(node, HashSet::new());
+        if let std::collections::hash_map::Entry::Vacant(e) = self.out_edges.entry(node) {
+            e.insert(HashSet::new());
             self.in_edges.insert(node, HashSet::new());
-            self.n = self.n.max(node + 1);
+            self.n = self.n.max(node.saturating_add(1));
         }
     }
 
@@ -282,7 +300,7 @@ impl DirectedGraph {
         self.out_edges.keys().copied().collect()
     }
     pub fn has_edge(&self, from: usize, to: usize) -> bool {
-        self.out_edges.get(&from).map_or(false, |s| s.contains(&to))
+        self.out_edges.get(&from).is_some_and(|s| s.contains(&to))
     }
     pub fn out_edges_map(&self) -> &HashMap<usize, HashSet<usize>> {
         &self.out_edges
@@ -292,10 +310,77 @@ impl DirectedGraph {
     pub fn to_undirected(&self) -> Graph {
         let mut g = Graph::new();
         for (&from, tos) in &self.out_edges {
+            g.add_node(from);
             for &to in tos {
                 g.add_edge(from, to);
             }
         }
         g
+    }
+}
+
+/// Saved form of [`Graph`], checked before it is accepted.
+#[derive(Deserialize)]
+struct RawGraph {
+    adj: HashMap<usize, HashSet<usize>>,
+    n: usize,
+    m: usize,
+    directed: bool,
+}
+
+impl TryFrom<RawGraph> for Graph {
+    type Error = &'static str;
+
+    fn try_from(raw: RawGraph) -> Result<Self, Self::Error> {
+        let symmetric = raw.adj.iter().all(|(u, nbs)| {
+            nbs.iter()
+                .all(|v| u != v && raw.adj.get(v).is_some_and(|back| back.contains(u)))
+        });
+        let ends: usize = raw.adj.values().map(HashSet::len).sum();
+        if !symmetric || !ends.is_multiple_of(2) || ends / 2 != raw.m {
+            return Err("inconsistent graph");
+        }
+        Ok(Graph {
+            adj: raw.adj,
+            n: raw.n,
+            m: raw.m,
+            directed: raw.directed,
+        })
+    }
+}
+
+/// Saved form of [`DirectedGraph`], checked before it is accepted.
+#[derive(Deserialize)]
+struct RawDirectedGraph {
+    out_edges: HashMap<usize, HashSet<usize>>,
+    in_edges: HashMap<usize, HashSet<usize>>,
+    n: usize,
+    m: usize,
+}
+
+impl TryFrom<RawDirectedGraph> for DirectedGraph {
+    type Error = &'static str;
+
+    fn try_from(raw: RawDirectedGraph) -> Result<Self, Self::Error> {
+        let mirrored = |a: &HashMap<usize, HashSet<usize>>, b: &HashMap<usize, HashSet<usize>>| {
+            a.iter().all(|(u, vs)| {
+                b.contains_key(u)
+                    && vs
+                        .iter()
+                        .all(|v| u != v && b.get(v).is_some_and(|back| back.contains(u)))
+            })
+        };
+        if !mirrored(&raw.out_edges, &raw.in_edges)
+            || !mirrored(&raw.in_edges, &raw.out_edges)
+            || raw.out_edges.values().map(HashSet::len).sum::<usize>() != raw.m
+        {
+            return Err("inconsistent graph");
+        }
+        Ok(DirectedGraph {
+            out_edges: raw.out_edges,
+            in_edges: raw.in_edges,
+            n: raw.n,
+            m: raw.m,
+        })
     }
 }

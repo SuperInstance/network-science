@@ -27,13 +27,15 @@ pub fn degree_assortativity(graph: &Graph) -> f64 {
     let num = (1.0 / m) * sum_jk - ((1.0 / (2.0 * m)) * sum_j_plus_k).powi(2);
     let den = (1.0 / (2.0 * m)) * sum_sq - ((1.0 / (2.0 * m)) * sum_j_plus_k).powi(2);
 
-    if den == 0.0 {
+    // Rounding can leave a tiny value where all degrees are equal.
+    if den.abs() <= 1e-12 * sum_sq / m {
         return 0.0;
     }
     num / den
 }
 
-/// Mixing matrix: e[i][j] = fraction of edges connecting degree i to degree j.
+/// Mixing matrix: symmetric, sums to 1. e[i][j] is the fraction of edge ends
+/// that are at degree i with degree j at the other end.
 /// Returns (matrix, degree_values) where degree_values indexes the matrix.
 pub fn mixing_matrix(graph: &Graph) -> (Vec<Vec<f64>>, Vec<usize>) {
     let edges = graph.edges();
@@ -60,12 +62,10 @@ pub fn mixing_matrix(graph: &Graph) -> (Vec<Vec<f64>>, Vec<usize>) {
         let iu = deg_idx[&du];
         let iv = deg_idx[&dv];
         matrix[iu][iv] += 1;
-        if iu != iv {
-            matrix[iv][iu] += 1;
-        }
+        matrix[iv][iu] += 1;
     }
 
-    let total = edges.len() as f64;
+    let total = 2.0 * edges.len() as f64;
     let float_matrix: Vec<Vec<f64>> = matrix
         .iter()
         .map(|row| row.iter().map(|&v| v as f64 / total).collect())

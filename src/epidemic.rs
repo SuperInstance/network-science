@@ -4,6 +4,9 @@ use crate::graph::Graph;
 use rand::Rng;
 use std::collections::HashMap;
 
+/// Longest simulation run; larger `max_steps` values are cut to this.
+const MAX_STEPS: usize = 100_000;
+
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct SirResult {
     /// Time series of S, I, R counts.
@@ -40,7 +43,7 @@ pub fn sir_model(
     max_steps: usize,
 ) -> SirResult {
     let nodes = graph.nodes();
-    let n = nodes.len();
+    let _n = nodes.len();
     let mut rng = rand::thread_rng();
 
     // State: 0=S, 1=I, 2=R
@@ -57,10 +60,13 @@ pub fn sir_model(
     let mut s_counts = Vec::new();
     let mut i_counts = Vec::new();
     let mut r_counts = Vec::new();
-    let mut ever_infected: std::collections::HashSet<usize> =
-        initially_infected.iter().copied().collect();
+    let mut ever_infected: std::collections::HashSet<usize> = initially_infected
+        .iter()
+        .copied()
+        .filter(|&v| graph.has_node(v))
+        .collect();
 
-    for _ in 0..max_steps {
+    for _ in 0..max_steps.min(MAX_STEPS) {
         let s = state.values().filter(|&&s| s == 0).count();
         let i = state.values().filter(|&&s| s == 1).count();
         let r = state.values().filter(|&&s| s == 2).count();
@@ -130,7 +136,7 @@ pub fn sis_model(
     let mut s_counts = Vec::new();
     let mut i_counts = Vec::new();
 
-    for _ in 0..max_steps {
+    for _ in 0..max_steps.min(MAX_STEPS) {
         let s = infected.values().filter(|&&inf| !inf).count();
         let i = infected.values().filter(|&&inf| inf).count();
         s_counts.push(s);
@@ -159,7 +165,7 @@ pub fn sis_model(
         s_counts,
         i_counts,
         final_prevalence,
-        duration: max_steps,
+        duration: max_steps.min(MAX_STEPS),
     }
 }
 

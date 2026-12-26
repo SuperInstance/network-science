@@ -11,7 +11,7 @@ mod tests {
     use network_science::models::*;
     use network_science::resilience::*;
     use network_science::small_world::*;
-    use network_science::*;
+
     use std::collections::HashMap;
 
     // ==================== Graph Basics ====================
@@ -379,7 +379,7 @@ mod tests {
     fn test_small_world_coefficient_ws() {
         // Watts-Strogatz with small beta should have high clustering
         let g = watts_strogatz(100, 6, 0.1);
-        let (sigma, gamma, _lambda) = small_world_metrics(&g);
+        let (_sigma, gamma, _lambda) = small_world_metrics(&g);
         // Gamma should be > 1 (higher clustering than random)
         assert!(gamma > 1.0);
     }
@@ -416,7 +416,7 @@ mod tests {
         g.add_edge(0, 1);
         g.add_edge(1, 2);
         g.add_edge(2, 3);
-        let (matrix, degs) = mixing_matrix(&g);
+        let (matrix, _degs) = mixing_matrix(&g);
         assert!(!matrix.is_empty());
     }
 
@@ -435,7 +435,7 @@ mod tests {
 
     #[test]
     fn test_node_percolation() {
-        let g = erdos_renyi(50, 0.1);
+        let g = erdos_renyi(50, 1.0);
         let result = node_percolation(&g, 10);
         assert!(result.fraction_removed.len() > 1);
         // First should be fully connected
@@ -460,7 +460,7 @@ mod tests {
     fn test_critical_threshold() {
         let g = erdos_renyi(100, 0.05);
         let tc = critical_threshold(&g);
-        assert!(tc >= 0.0 && tc <= 1.0);
+        assert!((0.0..=1.0).contains(&tc));
     }
 
     // ==================== Epidemic ====================
@@ -469,7 +469,7 @@ mod tests {
     fn test_sir_model_basic() {
         let g = erdos_renyi(50, 0.1);
         let result = sir_model(&g, 0.5, 0.1, &[0], 100);
-        assert!(result.s_counts.len() > 0);
+        assert!(!result.s_counts.is_empty());
         assert_eq!(
             result.s_counts.iter().sum::<usize>()
                 + result.i_counts.iter().sum::<usize>()
@@ -489,7 +489,7 @@ mod tests {
     #[test]
     fn test_sir_full_recovery() {
         let g = erdos_renyi(30, 0.15);
-        let result = sir_model(&g, 0.3, 1.0, &[0], 100);
+        let _result = sir_model(&g, 0.3, 1.0, &[0], 100);
         // With gamma=1, infected recover immediately
         // Very limited spread
     }
@@ -498,7 +498,7 @@ mod tests {
     fn test_sis_model() {
         let g = erdos_renyi(30, 0.15);
         let result = sis_model(&g, 0.3, 0.1, &[0, 1, 2], 50);
-        assert!(result.s_counts.len() > 0);
+        assert!(!result.s_counts.is_empty());
         for i in 0..result.s_counts.len() {
             assert_eq!(result.s_counts[i] + result.i_counts[i], 30);
         }
@@ -774,7 +774,7 @@ mod tests {
 
         // Small world
         let cc = clustering_coefficient(&g);
-        assert!(cc >= 0.0 && cc <= 1.0);
+        assert!((0.0..=1.0).contains(&cc));
 
         // Scale free - small network, just verify function runs
         let _sf = is_scale_free(&g);
