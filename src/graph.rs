@@ -27,7 +27,12 @@ impl Graph {
         for i in 0..n {
             adj.insert(i, HashSet::new());
         }
-        Graph { adj, n, m: 0, directed: false }
+        Graph {
+            adj,
+            n,
+            m: 0,
+            directed: false,
+        }
     }
 
     /// Ensure node exists in the graph.
@@ -40,7 +45,9 @@ impl Graph {
 
     /// Add an undirected edge between u and v.
     pub fn add_edge(&mut self, u: usize, v: usize) {
-        if u == v { return; } // no self-loops by default
+        if u == v {
+            return;
+        } // no self-loops by default
         self.add_node(u);
         self.add_node(v);
         if !self.adj[&u].contains(&v) {
@@ -95,7 +102,9 @@ impl Graph {
     }
 
     pub fn neighbors(&self, node: usize) -> Vec<usize> {
-        self.adj.get(&node).map_or(vec![], |s| s.iter().copied().collect())
+        self.adj
+            .get(&node)
+            .map_or(vec![], |s| s.iter().copied().collect())
     }
 
     pub fn degree(&self, node: usize) -> usize {
@@ -141,7 +150,9 @@ impl Graph {
 
     /// Check if the graph is connected.
     pub fn is_connected(&self) -> bool {
-        if self.adj.is_empty() { return true; }
+        if self.adj.is_empty() {
+            return true;
+        }
         let start = *self.adj.keys().next().unwrap();
         let dist = self.bfs_distances(start);
         dist.len() == self.adj.len()
@@ -152,7 +163,9 @@ impl Graph {
         let mut visited = HashSet::new();
         let mut components = Vec::new();
         for &node in self.adj.keys() {
-            if visited.contains(&node) { continue; }
+            if visited.contains(&node) {
+                continue;
+            }
             let dist = self.bfs_distances(node);
             let comp: Vec<usize> = dist.keys().copied().collect();
             visited.extend(comp.iter().copied());
@@ -169,7 +182,10 @@ impl Graph {
     /// Get the largest connected component as a new Graph.
     pub fn largest_component(&self) -> Graph {
         let components = self.connected_components();
-        let largest = components.into_iter().max_by_key(|c| c.len()).unwrap_or_default();
+        let largest = components
+            .into_iter()
+            .max_by_key(|c| c.len())
+            .unwrap_or_default();
         let node_set: HashSet<usize> = largest.into_iter().collect();
         let mut g = Graph::new();
         for &u in &node_set {
@@ -211,7 +227,12 @@ impl DirectedGraph {
             out_edges.insert(i, HashSet::new());
             in_edges.insert(i, HashSet::new());
         }
-        DirectedGraph { out_edges, in_edges, n, m: 0 }
+        DirectedGraph {
+            out_edges,
+            in_edges,
+            n,
+            m: 0,
+        }
     }
 
     pub fn add_node(&mut self, node: usize) {
@@ -223,7 +244,9 @@ impl DirectedGraph {
     }
 
     pub fn add_edge(&mut self, from: usize, to: usize) {
-        if from == to { return; }
+        if from == to {
+            return;
+        }
         self.add_node(from);
         self.add_node(to);
         if !self.out_edges[&from].contains(&to) {
@@ -233,8 +256,12 @@ impl DirectedGraph {
         }
     }
 
-    pub fn node_count(&self) -> usize { self.out_edges.len() }
-    pub fn edge_count(&self) -> usize { self.m }
+    pub fn node_count(&self) -> usize {
+        self.out_edges.len()
+    }
+    pub fn edge_count(&self) -> usize {
+        self.m
+    }
     pub fn out_degree(&self, node: usize) -> usize {
         self.out_edges.get(&node).map_or(0, |s| s.len())
     }
@@ -242,10 +269,14 @@ impl DirectedGraph {
         self.in_edges.get(&node).map_or(0, |s| s.len())
     }
     pub fn successors(&self, node: usize) -> Vec<usize> {
-        self.out_edges.get(&node).map_or(vec![], |s| s.iter().copied().collect())
+        self.out_edges
+            .get(&node)
+            .map_or(vec![], |s| s.iter().copied().collect())
     }
     pub fn predecessors(&self, node: usize) -> Vec<usize> {
-        self.in_edges.get(&node).map_or(vec![], |s| s.iter().copied().collect())
+        self.in_edges
+            .get(&node)
+            .map_or(vec![], |s| s.iter().copied().collect())
     }
     pub fn nodes(&self) -> Vec<usize> {
         self.out_edges.keys().copied().collect()

@@ -17,7 +17,9 @@ pub fn degree_histogram(graph: &Graph) -> HashMap<usize, usize> {
 pub fn degree_ccdf(graph: &Graph) -> Vec<(usize, f64)> {
     let hist = degree_histogram(graph);
     let n = graph.node_count() as f64;
-    if n == 0.0 { return vec![]; }
+    if n == 0.0 {
+        return vec![];
+    }
 
     let mut degrees: Vec<usize> = hist.keys().copied().collect();
     degrees.sort();
@@ -35,13 +37,17 @@ pub fn degree_ccdf(graph: &Graph) -> Vec<(usize, f64)> {
 /// Fit a power-law to the degree distribution using maximum likelihood.
 /// Returns (alpha, x_min) where P(k) ~ k^(-alpha) for k >= x_min.
 pub fn power_law_fit(graph: &Graph) -> Option<(f64, usize)> {
-    let mut degrees: Vec<f64> = graph.nodes().iter()
+    let mut degrees: Vec<f64> = graph
+        .nodes()
+        .iter()
         .map(|&n| graph.degree(n) as f64)
         .filter(|&d| d > 0.0)
         .collect();
     degrees.sort_by(|a, b| a.partial_cmp(b).unwrap());
 
-    if degrees.len() < 2 { return None; }
+    if degrees.len() < 2 {
+        return None;
+    }
 
     let unique_mins: Vec<f64> = {
         let mut u: Vec<f64> = degrees.clone();
@@ -56,15 +62,21 @@ pub fn power_law_fit(graph: &Graph) -> Option<(f64, usize)> {
     for &xmin in &unique_mins {
         let tail: Vec<f64> = degrees.iter().filter(|&&d| d >= xmin).copied().collect();
         let nt = tail.len();
-        if nt < 2 || nt < degrees.len() / 10 { continue; } // need at least 10% of data in tail
+        if nt < 2 || nt < degrees.len() / 10 {
+            continue;
+        } // need at least 10% of data in tail
 
         // MLE for discrete power law (Clauset et al.):
         // alpha = 1 + n / sum(ln(d / (xmin - 0.5)))
         let sum_log: f64 = tail.iter().map(|&d| (d / (xmin - 0.5)).ln()).sum();
-        if sum_log <= 0.0 { continue; }
+        if sum_log <= 0.0 {
+            continue;
+        }
         let alpha = 1.0 + nt as f64 / sum_log;
 
-        if !alpha.is_finite() || alpha <= 1.0 { continue; }
+        if !alpha.is_finite() || alpha <= 1.0 {
+            continue;
+        }
 
         // KS statistic
         let ks = compute_ks(&tail, alpha, xmin);
@@ -75,13 +87,17 @@ pub fn power_law_fit(graph: &Graph) -> Option<(f64, usize)> {
         }
     }
 
-    if best_alpha == 0.0 { return None; }
+    if best_alpha == 0.0 {
+        return None;
+    }
     Some((best_alpha, best_xmin as usize))
 }
 
 fn compute_ks(tail: &[f64], alpha: f64, xmin: f64) -> f64 {
     let n = tail.len();
-    if n == 0 { return f64::INFINITY; }
+    if n == 0 {
+        return f64::INFINITY;
+    }
 
     let mut sorted = tail.to_vec();
     sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
@@ -111,7 +127,9 @@ fn zeta_approx(alpha: f64, xmin: f64, x: f64) -> f64 {
             num += term;
         }
     }
-    if den == 0.0 { return 0.0; }
+    if den == 0.0 {
+        return 0.0;
+    }
     num / den
 }
 
@@ -127,15 +145,21 @@ pub fn is_scale_free(graph: &Graph) -> bool {
 
 /// Gini coefficient of the degree distribution (measure of inequality).
 pub fn degree_gini(graph: &Graph) -> f64 {
-    let mut degrees: Vec<f64> = graph.nodes().iter()
+    let mut degrees: Vec<f64> = graph
+        .nodes()
+        .iter()
         .map(|&n| graph.degree(n) as f64)
         .collect();
-    if degrees.is_empty() { return 0.0; }
+    if degrees.is_empty() {
+        return 0.0;
+    }
     degrees.sort_by(|a, b| a.partial_cmp(b).unwrap());
 
     let n = degrees.len() as f64;
     let mean = degrees.iter().sum::<f64>() / n;
-    if mean == 0.0 { return 0.0; }
+    if mean == 0.0 {
+        return 0.0;
+    }
 
     let mut sum_diff = 0.0;
     for i in 0..degrees.len() {

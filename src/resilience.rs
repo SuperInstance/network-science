@@ -48,8 +48,12 @@ pub fn node_percolation(graph: &Graph, steps: usize) -> ResilienceResult {
         let lc_size = g.largest_component().node_count() as f64;
         let frac_removed = end as f64 / original_n as f64;
         result.fraction_removed.push(frac_removed);
-        result.largest_component_fraction.push(lc_size / original_n as f64);
-        result.giant_component_exists.push(lc_size > giant_threshold);
+        result
+            .largest_component_fraction
+            .push(lc_size / original_n as f64);
+        result
+            .giant_component_exists
+            .push(lc_size > giant_threshold);
     }
 
     result
@@ -90,8 +94,12 @@ pub fn edge_percolation(graph: &Graph, steps: usize) -> ResilienceResult {
         let lc_size = g.largest_component().node_count() as f64;
         let frac_removed = end as f64 / original_m as f64;
         result.fraction_removed.push(frac_removed);
-        result.largest_component_fraction.push(lc_size / original_n as f64);
-        result.giant_component_exists.push(lc_size > giant_threshold);
+        result
+            .largest_component_fraction
+            .push(lc_size / original_n as f64);
+        result
+            .giant_component_exists
+            .push(lc_size > giant_threshold);
     }
 
     result
@@ -128,9 +136,15 @@ pub fn targeted_attack(graph: &Graph, steps: usize) -> ResilienceResult {
             removed += 1;
         }
         let lc_size = g.largest_component().node_count() as f64;
-        result.fraction_removed.push(removed as f64 / original_n as f64);
-        result.largest_component_fraction.push(lc_size / original_n as f64);
-        result.giant_component_exists.push(lc_size > giant_threshold);
+        result
+            .fraction_removed
+            .push(removed as f64 / original_n as f64);
+        result
+            .largest_component_fraction
+            .push(lc_size / original_n as f64);
+        result
+            .giant_component_exists
+            .push(lc_size > giant_threshold);
     }
 
     result
@@ -139,17 +153,27 @@ pub fn targeted_attack(graph: &Graph, steps: usize) -> ResilienceResult {
 /// Critical threshold for random failure (Molloy-Reed criterion).
 /// Returns the fraction of nodes that must be removed to destroy the giant component.
 pub fn critical_threshold(graph: &Graph) -> f64 {
-    let degrees: Vec<f64> = graph.nodes().iter().map(|&n| graph.degree(n) as f64).collect();
+    let degrees: Vec<f64> = graph
+        .nodes()
+        .iter()
+        .map(|&n| graph.degree(n) as f64)
+        .collect();
     let n = degrees.len() as f64;
-    if n == 0.0 { return 0.0; }
+    if n == 0.0 {
+        return 0.0;
+    }
 
     let mean_k = degrees.iter().sum::<f64>() / n;
     let mean_k_sq = degrees.iter().map(|k| k * k).sum::<f64>() / n;
 
-    if mean_k == 0.0 { return 0.0; }
+    if mean_k == 0.0 {
+        return 0.0;
+    }
     let kappa = mean_k_sq / mean_k; // <k²>/<k>
 
     // Threshold: 1 - 1/(kappa - 1)
-    if kappa <= 1.0 { return 0.0; }
+    if kappa <= 1.0 {
+        return 0.0;
+    }
     1.0 - 1.0 / (kappa - 1.0)
 }

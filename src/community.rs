@@ -7,7 +7,9 @@ use std::collections::HashMap;
 /// `membership[node] = community_id`
 pub fn modularity(graph: &Graph, membership: &HashMap<usize, usize>) -> f64 {
     let m = graph.edge_count() as f64;
-    if m == 0.0 { return 0.0; }
+    if m == 0.0 {
+        return 0.0;
+    }
 
     let nodes = graph.nodes();
     let mut k: HashMap<usize, f64> = HashMap::new();
@@ -30,7 +32,9 @@ pub fn modularity(graph: &Graph, membership: &HashMap<usize, usize>) -> f64 {
 /// Returns a mapping from node to community ID.
 pub fn louvain(graph: &Graph) -> HashMap<usize, usize> {
     let nodes = graph.nodes();
-    if nodes.is_empty() { return HashMap::new(); }
+    if nodes.is_empty() {
+        return HashMap::new();
+    }
 
     // Each node starts in its own community
     let mut membership: HashMap<usize, usize> = HashMap::new();
@@ -39,7 +43,9 @@ pub fn louvain(graph: &Graph) -> HashMap<usize, usize> {
     }
 
     let m = graph.edge_count() as f64;
-    if m == 0.0 { return membership; }
+    if m == 0.0 {
+        return membership;
+    }
 
     let max_passes = 20;
     let mut improved = true;
@@ -67,7 +73,8 @@ pub fn louvain(graph: &Graph) -> HashMap<usize, usize> {
 
             // Calculate sigma_tot for each community
             for &c in &neighbor_comms {
-                let sigma: f64 = nodes.iter()
+                let sigma: f64 = nodes
+                    .iter()
                     .filter(|&&n| membership.get(&n) == Some(&c))
                     .map(|&n| graph.degree(n) as f64)
                     .sum();
@@ -103,7 +110,11 @@ pub fn louvain(graph: &Graph) -> HashMap<usize, usize> {
     let mut next_id = 0;
     for node in &nodes {
         let c = membership[node];
-        let mapped = *remap.entry(c).or_insert_with(|| { let id = next_id; next_id += 1; id });
+        let mapped = *remap.entry(c).or_insert_with(|| {
+            let id = next_id;
+            next_id += 1;
+            id
+        });
         membership.insert(*node, mapped);
     }
 
@@ -113,7 +124,9 @@ pub fn louvain(graph: &Graph) -> HashMap<usize, usize> {
 /// Label propagation community detection.
 pub fn label_propagation(graph: &Graph, max_iter: usize) -> HashMap<usize, usize> {
     let nodes = graph.nodes();
-    if nodes.is_empty() { return HashMap::new(); }
+    if nodes.is_empty() {
+        return HashMap::new();
+    }
 
     let mut labels: HashMap<usize, usize> = HashMap::new();
     for (i, &node) in nodes.iter().enumerate() {
@@ -130,7 +143,9 @@ pub fn label_propagation(graph: &Graph, max_iter: usize) -> HashMap<usize, usize
 
         for &node in &order {
             let neighbors = graph.neighbors(node);
-            if neighbors.is_empty() { continue; }
+            if neighbors.is_empty() {
+                continue;
+            }
 
             // Count labels among neighbors
             let mut label_counts: HashMap<usize, usize> = HashMap::new();
@@ -139,7 +154,8 @@ pub fn label_propagation(graph: &Graph, max_iter: usize) -> HashMap<usize, usize
             }
 
             // Find most common label
-            let best_label = label_counts.into_iter()
+            let best_label = label_counts
+                .into_iter()
                 .max_by_key(|&(_, count)| count)
                 .map(|(label, _)| label)
                 .unwrap();
@@ -150,7 +166,9 @@ pub fn label_propagation(graph: &Graph, max_iter: usize) -> HashMap<usize, usize
             }
         }
 
-        if !changed { break; }
+        if !changed {
+            break;
+        }
     }
 
     // Renumber
@@ -158,7 +176,11 @@ pub fn label_propagation(graph: &Graph, max_iter: usize) -> HashMap<usize, usize
     let mut next_id = 0;
     for node in &nodes {
         let c = labels[node];
-        let mapped = *remap.entry(c).or_insert_with(|| { let id = next_id; next_id += 1; id });
+        let mapped = *remap.entry(c).or_insert_with(|| {
+            let id = next_id;
+            next_id += 1;
+            id
+        });
         labels.insert(*node, mapped);
     }
 
@@ -178,7 +200,9 @@ pub fn get_communities(membership: &HashMap<usize, usize>) -> Vec<Vec<usize>> {
 pub fn nmi(membership1: &HashMap<usize, usize>, membership2: &HashMap<usize, usize>) -> f64 {
     let nodes: Vec<usize> = membership1.keys().copied().collect();
     let n = nodes.len() as f64;
-    if n == 0.0 { return 0.0; }
+    if n == 0.0 {
+        return 0.0;
+    }
 
     // Get community sets
     let mut comms1: HashMap<usize, Vec<usize>> = HashMap::new();
@@ -195,16 +219,22 @@ pub fn nmi(membership1: &HashMap<usize, usize>, membership2: &HashMap<usize, usi
     let mut h1 = 0.0;
     for comm in comms1.values() {
         let p = comm.len() as f64 / n;
-        if p > 0.0 { h1 -= p * p.ln(); }
+        if p > 0.0 {
+            h1 -= p * p.ln();
+        }
     }
 
     let mut h2 = 0.0;
     for comm in comms2.values() {
         let p = comm.len() as f64 / n;
-        if p > 0.0 { h2 -= p * p.ln(); }
+        if p > 0.0 {
+            h2 -= p * p.ln();
+        }
     }
 
-    if h1 == 0.0 || h2 == 0.0 { return 0.0; }
+    if h1 == 0.0 || h2 == 0.0 {
+        return 0.0;
+    }
 
     // Compute MI
     let mut mi = 0.0;

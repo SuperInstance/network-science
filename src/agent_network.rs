@@ -1,10 +1,10 @@
 //! Agent social network modeling and analysis.
 
-use crate::graph::{Graph, DirectedGraph};
-use crate::centrality::{degree_centrality, betweenness_centrality, pagerank};
-use crate::community::{louvain, label_propagation, get_communities, modularity};
-use crate::small_world::{clustering_coefficient, average_path_length};
 use crate::assortativity::degree_assortativity;
+use crate::centrality::{betweenness_centrality, degree_centrality, pagerank};
+use crate::community::{get_communities, label_propagation, louvain, modularity};
+use crate::graph::{DirectedGraph, Graph};
+use crate::small_world::{average_path_length, clustering_coefficient};
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -43,7 +43,8 @@ impl AgentNetwork {
     /// Add a communication link between two agents.
     pub fn add_communication_link(&mut self, from: usize, to: usize, weight: f64) {
         self.graph.add_edge(from, to);
-        self.interaction_weights.insert((from.min(to), from.max(to)), weight);
+        self.interaction_weights
+            .insert((from.min(to), from.max(to)), weight);
     }
 
     /// Record an interaction between agents (adds or strengthens link).
@@ -93,7 +94,9 @@ impl AgentNetwork {
     /// Compute network density.
     pub fn density(&self) -> f64 {
         let n = self.graph.node_count();
-        if n <= 1 { return 0.0; }
+        if n <= 1 {
+            return 0.0;
+        }
         let max_edges = n * (n - 1) / 2;
         self.graph.edge_count() as f64 / max_edges as f64
     }
@@ -165,10 +168,17 @@ impl AgentNetworkAnalyzer {
     }
 
     /// Generate a random agent network using the Erdős-Rényi model.
-    pub fn random_network(num_agents: usize, connection_prob: f64, agent_names: &[String]) -> AgentNetwork {
+    pub fn random_network(
+        num_agents: usize,
+        connection_prob: f64,
+        agent_names: &[String],
+    ) -> AgentNetwork {
         let mut net = AgentNetwork::new();
         for i in 0..num_agents {
-            let name = agent_names.get(i).cloned().unwrap_or_else(|| format!("Agent-{}", i));
+            let name = agent_names
+                .get(i)
+                .cloned()
+                .unwrap_or_else(|| format!("Agent-{}", i));
             net.add_agent(Agent {
                 id: i,
                 name,
