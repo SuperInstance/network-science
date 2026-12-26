@@ -1,6 +1,6 @@
 //! Network generation models.
 
-use crate::graph::{Graph, DirectedGraph};
+use crate::graph::{DirectedGraph, Graph};
 use rand::seq::SliceRandom;
 use rand::Rng;
 use std::collections::HashSet;
@@ -23,14 +23,16 @@ pub fn erdos_renyi(n: usize, p: f64) -> Graph {
 pub fn erdos_renyi_gnm(n: usize, m: usize) -> Graph {
     let mut g = Graph::with_n_nodes(n);
     let mut rng = rand::thread_rng();
-    let max_edges = n * (n - 1) / 2;
+    let max_edges = n.saturating_mul(n.saturating_sub(1)) / 2;
     let m = m.min(max_edges);
     let mut edges: Vec<(usize, usize)> = Vec::with_capacity(m);
     let mut used = HashSet::new();
     while edges.len() < m {
         let u = rng.gen_range(0..n);
         let v = rng.gen_range(0..n);
-        if u == v { continue; }
+        if u == v {
+            continue;
+        }
         let (a, b) = if u < v { (u, v) } else { (v, u) };
         if used.insert((a, b)) {
             edges.push((a, b));
@@ -46,7 +48,9 @@ pub fn erdos_renyi_gnm(n: usize, m: usize) -> Graph {
 /// Start with m0 nodes, add nodes one at a time, each connecting to m existing nodes
 /// with probability proportional to their degree.
 pub fn barabasi_albert(n: usize, m: usize) -> Graph {
-    if n == 0 || m == 0 { return Graph::new(); }
+    if n == 0 || m == 0 {
+        return Graph::new();
+    }
     let m = m.min(n - 1);
     let m0 = m + 1; // initial clique size
 
@@ -61,7 +65,8 @@ pub fn barabasi_albert(n: usize, m: usize) -> Graph {
     // Repeated indices list for weighted sampling
     let mut repeated: Vec<usize> = Vec::new();
     for u in 0..m0 {
-        for _ in 0..m0 - 1 { // each node has degree m0-1 in the clique
+        for _ in 0..m0 - 1 {
+            // each node has degree m0-1 in the clique
             repeated.push(u);
         }
     }
@@ -86,8 +91,12 @@ pub fn barabasi_albert(n: usize, m: usize) -> Graph {
 /// Watts-Strogatz small-world model.
 /// Start with a ring lattice where each node connects to k nearest neighbors,
 /// then rewire each edge with probability beta.
+/// An odd `k`, or `k >= n` with `k > 0`, has no such lattice and gives an empty
+/// graph.
 pub fn watts_strogatz(n: usize, k: usize, beta: f64) -> Graph {
-    assert!(k % 2 == 0, "k must be even");
+    if !k.is_multiple_of(2) || (k > 0 && k >= n) {
+        return Graph::new();
+    }
     let half_k = k / 2;
     let mut g = Graph::with_n_nodes(n);
     let mut rng = rand::thread_rng();
@@ -114,7 +123,9 @@ pub fn watts_strogatz(n: usize, k: usize, beta: f64) -> Graph {
             let mut candidates: Vec<usize> = (0..n)
                 .filter(|&w| w != u && !neighbor_set.contains(&w))
                 .collect();
-            if candidates.is_empty() { continue; }
+            if candidates.is_empty() {
+                continue;
+            }
             candidates.shuffle(&mut rng);
             let w = candidates[0];
             g.remove_edge(u, orig_v);
